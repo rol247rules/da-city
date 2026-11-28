@@ -1,0 +1,30 @@
+name: Dacity bot
+on:
+  schedule:
+    - cron: "30 11 * * *"   # 12:30 Berlin (winter time)
+    - cron: "0 18 * * *"    # 19:00 Berlin (winter time)
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: dacity-bot
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 bot.py
+        env:
+          LIVE: ${{ vars.LIVE }}
+          X_API_KEY: ${{ secrets.X_API_KEY }}
+          X_API_SECRET: ${{ secrets.X_API_SECRET }}
+          X_ACCESS_TOKEN: ${{ secrets.X_ACCESS_TOKEN }}
+          X_ACCESS_SECRET: ${{ secrets.X_ACCESS_SECRET }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      - name: Save post history
+        run: |
+          if [ -f history.json ]; then
+            git config user.name "dacity-bot"
+            git config user.email "dacity-bot@users.noreply.github.com"
+            git add history.json
+            git diff --cached --quiet || (git commit -m "Update post history" && git push)
+          fi
